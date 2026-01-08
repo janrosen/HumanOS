@@ -50,7 +50,170 @@ export interface FitProfile {
     reclineAngle: number;
   };
   recommendedAccessories: string[];
+  baselineFit: FitBaseline;
 }
+
+// Fit Intelligence - Baseline and Drift Detection
+export interface FitBaseline {
+  capturedAt: string;
+  seatDepth: number;
+  lumbarPosition: number;
+  armrestHeight: number;
+  reclineAngle: number;
+  pressureDistribution: 'balanced' | 'forward' | 'left' | 'right';
+}
+
+export interface FitDrift {
+  detected: boolean;
+  severity: 'none' | 'minor' | 'moderate' | 'significant';
+  daysElapsed: number;
+  deviations: FitDeviation[];
+  suggestedRefit: RefitGuidance | null;
+}
+
+export interface FitDeviation {
+  parameter: string;
+  baseline: number | string;
+  current: number | string;
+  impact: string;
+}
+
+export interface RefitGuidance {
+  steps: RefitStep[];
+  estimatedTime: string;
+  reason: string;
+}
+
+export interface RefitStep {
+  id: string;
+  instruction: string;
+  parameter: string;
+  targetValue: string;
+}
+
+// Fit Intelligence Scenarios for demo
+export interface FitScenario {
+  id: string;
+  name: string;
+  description: string;
+  state: 'baseline' | 'drift-detected' | 'refit-guided' | 'restored';
+  drift: FitDrift;
+}
+
+export const fitIntelligenceScenarios: FitScenario[] = [
+  {
+    id: 'baseline-stable',
+    name: 'Fit Stable',
+    description: 'Chair settings match your baseline. No intervention needed.',
+    state: 'baseline',
+    drift: {
+      detected: false,
+      severity: 'none',
+      daysElapsed: 0,
+      deviations: [],
+      suggestedRefit: null,
+    },
+  },
+  {
+    id: 'minor-drift',
+    name: 'Early Drift',
+    description: 'Subtle deviation detected after 2 weeks of use.',
+    state: 'drift-detected',
+    drift: {
+      detected: true,
+      severity: 'minor',
+      daysElapsed: 14,
+      deviations: [
+        {
+          parameter: 'Lumbar Position',
+          baseline: 'Level 2',
+          current: 'Level 1',
+          impact: 'Reduced lower back support during extended sitting',
+        },
+      ],
+      suggestedRefit: {
+        steps: [
+          {
+            id: 'step-1',
+            instruction: 'Reach behind and adjust the lumbar dial clockwise',
+            parameter: 'Lumbar',
+            targetValue: 'Level 2',
+          },
+        ],
+        estimatedTime: '15 seconds',
+        reason: 'Restores optimal spinal curvature support',
+      },
+    },
+  },
+  {
+    id: 'moderate-drift',
+    name: 'Posture Drift',
+    description: 'Multiple deviations detected over 6 weeks.',
+    state: 'drift-detected',
+    drift: {
+      detected: true,
+      severity: 'moderate',
+      daysElapsed: 42,
+      deviations: [
+        {
+          parameter: 'Seat Depth',
+          baseline: '17"',
+          current: '15"',
+          impact: 'Thigh support reduced, increasing hip flexor tension',
+        },
+        {
+          parameter: 'Armrest Height',
+          baseline: '9"',
+          current: '7"',
+          impact: 'Shoulder elevation causing trapezius strain',
+        },
+        {
+          parameter: 'Pressure Distribution',
+          baseline: 'balanced',
+          current: 'forward',
+          impact: 'Weight shifted forward, straining lower back',
+        },
+      ],
+      suggestedRefit: {
+        steps: [
+          {
+            id: 'step-1',
+            instruction: 'Pull the seat depth lever and slide seat forward until thighs are fully supported',
+            parameter: 'Seat Depth',
+            targetValue: '17"',
+          },
+          {
+            id: 'step-2',
+            instruction: 'Raise both armrests using the height adjustment buttons',
+            parameter: 'Armrest Height',
+            targetValue: '9"',
+          },
+          {
+            id: 'step-3',
+            instruction: 'Sit back fully in the chair and adjust recline tension',
+            parameter: 'Posture',
+            targetValue: 'Centered',
+          },
+        ],
+        estimatedTime: '45 seconds',
+        reason: 'Corrects accumulated postural adaptations',
+      },
+    },
+  },
+  {
+    id: 'fit-restored',
+    name: 'Fit Restored',
+    description: 'Re-fit completed. Monitoring for stability.',
+    state: 'restored',
+    drift: {
+      detected: false,
+      severity: 'none',
+      daysElapsed: 0,
+      deviations: [],
+      suggestedRefit: null,
+    },
+  },
+];
 
 export interface WellnessNudge {
   id: string;
@@ -222,6 +385,16 @@ export function generateFitProfile(
     accessories.push('Extended Headrest');
   }
 
+  // Create baseline fit snapshot
+  const baselineFit: FitBaseline = {
+    capturedAt: new Date().toISOString(),
+    seatDepth,
+    lumbarPosition: lumbarSupport,
+    armrestHeight,
+    reclineAngle,
+    pressureDistribution: 'balanced',
+  };
+
   return {
     id: `fp-${Date.now()}`,
     height,
@@ -237,173 +410,84 @@ export function generateFitProfile(
       reclineAngle,
     },
     recommendedAccessories: accessories,
+    baselineFit,
   };
 }
 
-// Wellness scenarios
+// Ergonomic intervention scenarios - fit-triggered, not time-based
 export const wellnessScenarios: Scenario[] = [
   {
-    id: 'stress-slump',
-    name: 'Stress Slump',
-    description: 'Simulates a high-stress day with posture degradation',
+    id: 'lumbar-drift',
+    name: 'Lumbar Drift',
+    description: 'Interventions triggered by deviation from lumbar baseline',
     nudges: [
       {
-        id: 'ss-n1',
-        time: '9:15 AM',
+        id: 'ld-n1',
+        time: '10:30 AM',
         type: 'posture',
-        title: 'Shoulder drop cue',
+        title: 'Lumbar contact lost',
         duration: '10s',
-        reason: 'Elevated shoulder tension detected',
-        instruction: 'Let your shoulders fall away from your ears. Take a breath.',
+        reason: 'Your lower back has moved away from the lumbar support. The chair detected reduced contact pressure in the lumbar zone.',
+        instruction: 'Slide your hips back until you feel the lumbar support against your lower back.',
       },
       {
-        id: 'ss-n2',
-        time: '10:45 AM',
-        type: 'breathing',
-        title: 'One breath reset',
-        duration: '5s',
-        reason: 'Shallow breathing pattern',
-        instruction: 'Inhale slowly through your nose, exhale fully through your mouth.',
-      },
-      {
-        id: 'ss-n3',
-        time: '11:30 AM',
-        type: 'movement',
-        title: 'Micro-stretch break',
-        duration: '20s',
-        reason: 'Sustained stillness (45+ min)',
-        instruction: 'Gently rotate your neck left and right. Roll your shoulders back.',
-      },
-      {
-        id: 'ss-n4',
-        time: '2:15 PM',
+        id: 'ld-n2',
+        time: '2:45 PM',
         type: 'posture',
-        title: 'Posture reset',
+        title: 'Spinal curvature change',
         duration: '15s',
-        reason: 'Forward head position detected',
-        instruction: 'Sit back in your chair. Align ears over shoulders.',
-      },
-      {
-        id: 'ss-n5',
-        time: '3:45 PM',
-        type: 'standing',
-        title: 'Stand moment',
-        duration: '30s',
-        reason: 'Extended sitting period (2+ hours)',
-        instruction: 'Stand up and shift your weight side to side.',
-      },
-      {
-        id: 'ss-n6',
-        time: '4:30 PM',
-        type: 'breathing',
-        title: 'Jaw unclench',
-        duration: '10s',
-        reason: 'Tension accumulation pattern',
-        instruction: 'Let your jaw hang loose. Relax your tongue from the roof of your mouth.',
+        reason: 'Sustained forward lean detected. Your spine has flattened against the backrest—this differs from your baseline posture.',
+        instruction: 'Sit back and let the chair restore your natural spinal curve.',
       },
     ],
   },
   {
-    id: 'stillness-overload',
-    name: 'Stillness Overload',
-    description: 'Simulates a focused deep-work session with minimal movement',
+    id: 'pressure-asymmetry',
+    name: 'Pressure Imbalance',
+    description: 'Interventions triggered by uneven seat pressure distribution',
     nudges: [
       {
-        id: 'so-n1',
-        time: '10:00 AM',
-        type: 'movement',
-        title: 'Shift position',
-        duration: '15s',
-        reason: 'Static posture (30+ min)',
-        instruction: 'Shift your hips back in the seat. Adjust your position.',
-      },
-      {
-        id: 'so-n2',
+        id: 'pa-n1',
         time: '11:15 AM',
-        type: 'standing',
-        title: 'Quick stand',
-        duration: '20s',
-        reason: 'Sustained stillness (60+ min)',
-        instruction: 'Stand and take three deep breaths.',
-      },
-      {
-        id: 'so-n3',
-        time: '12:30 PM',
-        type: 'movement',
-        title: 'Desk stretch',
-        duration: '30s',
-        reason: 'Minimal movement detected',
-        instruction: 'Interlace fingers, stretch arms overhead. Hold and breathe.',
-      },
-      {
-        id: 'so-n4',
-        time: '2:00 PM',
         type: 'posture',
-        title: 'Recline adjustment',
+        title: 'Weight shift detected',
         duration: '10s',
-        reason: 'Fixed upright posture',
-        instruction: 'Lean back slightly. Let the chair support you.',
+        reason: 'Seat pressure is 30% higher on your left side. This asymmetry can lead to hip and lower back strain over time.',
+        instruction: 'Re-center your weight evenly across both hips.',
       },
       {
-        id: 'so-n5',
-        time: '3:30 PM',
-        type: 'standing',
-        title: 'Walk prompt',
-        duration: '60s',
-        reason: 'Low activity day',
-        instruction: 'Take a short walk to refill water or get fresh air.',
+        id: 'pa-n2',
+        time: '3:00 PM',
+        type: 'movement',
+        title: 'Sustained asymmetry',
+        duration: '20s',
+        reason: 'Uneven pressure has persisted for 90 minutes. This pattern often correlates with monitor or peripheral placement.',
+        instruction: 'Stand briefly, then return to a centered seated position. Consider adjusting your monitor angle.',
       },
     ],
   },
   {
-    id: 'asymmetry-discomfort',
-    name: 'Asymmetry Discomfort',
-    description: 'Simulates one-sided posture habits causing strain',
+    id: 'support-underuse',
+    name: 'Support Underuse',
+    description: 'Interventions when chair features are not being utilized',
     nudges: [
       {
-        id: 'ad-n1',
-        time: '9:30 AM',
+        id: 'su-n1',
+        time: '9:45 AM',
         type: 'posture',
-        title: 'Center alignment',
+        title: 'Armrests unused',
         duration: '15s',
-        reason: 'Leaning to right side detected',
-        instruction: 'Center yourself in the chair. Distribute weight evenly on both hips.',
+        reason: 'Your arms have not contacted the armrests in 2 hours. Unsupported arms increase shoulder and neck load.',
+        instruction: 'Rest your forearms on the armrests. Adjust height if they feel too low or high.',
       },
       {
-        id: 'ad-n2',
-        time: '10:45 AM',
-        type: 'movement',
-        title: 'Side stretch left',
-        duration: '20s',
-        reason: 'Right-side compression pattern',
-        instruction: 'Reach your left arm overhead, lean gently to the left.',
-      },
-      {
-        id: 'ad-n3',
-        time: '12:00 PM',
+        id: 'su-n2',
+        time: '1:30 PM',
         type: 'posture',
-        title: 'Monitor check',
+        title: 'Recline locked out',
         duration: '10s',
-        reason: 'Head rotation bias',
-        instruction: 'Is your monitor centered? Adjust if needed.',
-      },
-      {
-        id: 'ad-n4',
-        time: '2:30 PM',
-        type: 'movement',
-        title: 'Hip mobility',
-        duration: '25s',
-        reason: 'Asymmetric hip loading',
-        instruction: 'Cross left ankle over right knee. Sit tall and hold.',
-      },
-      {
-        id: 'ad-n5',
-        time: '4:00 PM',
-        type: 'standing',
-        title: 'Balance reset',
-        duration: '30s',
-        reason: 'One-sided fatigue pattern',
-        instruction: 'Stand on one leg for 10 seconds each side.',
+        reason: 'You have remained upright for 3 hours. Your baseline showed healthy recline variation throughout the day.',
+        instruction: 'Unlock the recline and lean back for a moment. Movement variation reduces spinal load.',
       },
     ],
   },

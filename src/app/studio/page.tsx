@@ -77,6 +77,60 @@ export default function StudioPage() {
         </div>
       </div>
 
+      {/* Step Indicator */}
+      <div className="bg-slate-100 border-b border-slate-200">
+        <div className="max-w-7xl mx-auto px-6 py-3">
+          <div className="flex items-center gap-2">
+            {[
+              { id: "cohorts", step: 1, label: "Select Cohorts" },
+              { id: "simulation", step: 2, label: "Configure Chair" },
+              { id: "coverage", step: 3, label: "View Results" },
+              { id: "validation", step: 4, label: "Plan Testing" },
+            ].map((item, index) => {
+              const tabs: Tab[] = ["cohorts", "simulation", "coverage", "validation"];
+              const currentIndex = tabs.indexOf(activeTab);
+              const isComplete = index < currentIndex;
+              const isCurrent = item.id === activeTab;
+
+              return (
+                <div key={item.id} className="flex items-center">
+                  <button
+                    onClick={() => setActiveTab(item.id as Tab)}
+                    className="flex items-center gap-2"
+                  >
+                    <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-medium ${
+                      isComplete
+                        ? "bg-blue-500 text-white"
+                        : isCurrent
+                        ? "bg-blue-500 text-white"
+                        : "bg-slate-300 text-slate-600"
+                    }`}>
+                      {isComplete ? (
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                        </svg>
+                      ) : (
+                        item.step
+                      )}
+                    </div>
+                    <span className={`text-sm hidden sm:inline ${
+                      isCurrent ? "text-blue-600 font-medium" : "text-slate-500"
+                    }`}>
+                      {item.label}
+                    </span>
+                  </button>
+                  {index < 3 && (
+                    <div className={`w-8 h-0.5 mx-2 ${
+                      isComplete ? "bg-blue-500" : "bg-slate-300"
+                    }`} />
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
       {/* Tab Navigation */}
       <div className="bg-white border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-6">
@@ -242,9 +296,20 @@ export default function StudioPage() {
             <div className="grid lg:grid-cols-2 gap-8">
               {/* Chair Config */}
               <div className="bg-white rounded-xl border border-slate-200 p-6">
-                <h3 className="font-semibold text-slate-900 mb-4">
-                  Chair Parameters
-                </h3>
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="font-semibold text-slate-900">
+                    Chair Parameters
+                  </h3>
+                  <button
+                    onClick={() => setChairConfig(defaultChairConfig)}
+                    className="text-sm text-slate-500 hover:text-slate-700 flex items-center gap-1"
+                  >
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                    Reset
+                  </button>
+                </div>
 
                 <div className="space-y-6">
                   {/* Seat Depth */}
@@ -751,6 +816,25 @@ export default function StudioPage() {
                         ))}
                       </tbody>
                     </table>
+                  </div>
+                </div>
+
+                {/* Studio → Companion Link */}
+                <div className="bg-blue-50 border border-blue-200 rounded-xl p-6 mb-8">
+                  <div className="flex items-start gap-4">
+                    <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                      <svg className="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+                      </svg>
+                    </div>
+                    <div>
+                      <h4 className="font-semibold text-blue-900 mb-1">Digital Human Continuity</h4>
+                      <p className="text-sm text-blue-800">
+                        These same digital human models power the Fit Profile logic in HumanOS Companion.
+                        Coverage scores here become intervention thresholds there—ensuring design decisions
+                        translate directly to personalized user guidance.
+                      </p>
+                    </div>
                   </div>
                 </div>
 
